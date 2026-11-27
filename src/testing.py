@@ -35,7 +35,7 @@ from branca.colormap import LinearColormap
 # 1点 = [HH:MM:SS, 数値, 数値, ...]。 数値の個数が 2 (緯度,経度) または 6 (緯度,経度,hAcc,相対角,heading,経路角)
 BRACKET = re.compile(r"\[\s*(\d{1,2}:\d{2}:\d{2})\s*((?:,[^,\[\]]*)+)\]")
 PAIR = re.compile(r"(-?\d{1,3}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)")
-COORDS=[(35.891746, 139.944436), (35.891925, 139.944346), (35.891896, 139.944265), (35.891887, 139.94424), (35.891831, 139.944079), (35.892331, 139.943822), (35.892494, 139.943734), (35.892713, 139.943623), (35.892729, 139.943614), (35.892704, 139.943529), (35.892807, 139.943475), (35.8929, 139.943429), (35.892862, 139.943311), (35.892886, 139.943315), (35.893037, 139.943233), (35.892967, 139.942988), (35.892825, 139.94272), (35.892732, 139.942501), (35.892686, 139.942351), (35.892657, 139.942231), (35.892641, 139.942108), (35.892625, 139.941979), (35.89262, 139.941896), (35.892616, 139.941771), (35.892633, 139.941598), (35.892648, 139.941542), (35.892743, 139.941472)]
+COORDS=[(35.889272, 139.970573), (35.889467, 139.970546), (35.889298, 139.969082)]
 
 Point = namedtuple("Point", "t lat lon hacc rel heading route")
 NAN = float("nan")
@@ -332,7 +332,7 @@ def build_map(points, out, gap_sec, max_speed, hacc_th, th_note, arrow_frame, re
     coords = [(p.lat, p.lon) for p in points]
     if carto_key:
         m = folium.Map(
-            location=coords[0], zoom_start=19, max_zoom=20,
+            location=coords[0], zoom_start=19, max_zoom=26,
             tiles=f"https://{{s}}.basemaps.cartocdn.com/rastertiles/voyager/{{z}}/{{x}}/{{y}}{{r}}.png?key={carto_key}",
             attr='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
         )
@@ -414,11 +414,12 @@ def build_map(points, out, gap_sec, max_speed, hacc_th, th_note, arrow_frame, re
             tooltip=tip,
             popup=folium.Popup(popup, max_width=240),
         ).add_to(groups[st])
-
+        """
         b = arrow_bearing(p, arrow_frame)
         if b is not None:
             folium.Marker(coords[i], icon=arrow_icon(b, "#888888" if st == "invalid" else color,
                                                     0.45 if st == "invalid" else 0.95)).add_to(groups[st])
+        """
 
     for g in (g_line, g_valid, g_unknown, g_invalid):
         g.add_to(m)
@@ -433,7 +434,7 @@ def build_map(points, out, gap_sec, max_speed, hacc_th, th_note, arrow_frame, re
 
     cmap.caption = "時間経過 (青=開始 → 赤=終了)"
     cmap.add_to(m)
-
+    '''
     frame_txt = "heading + 相対角 (地図上の方位)" if arrow_frame == "map" else "相対角 (0°=真上)"
     legend = f"""
     <div style="position: fixed; bottom: 30px; left: 30px; z-index: 9999; background: white;
@@ -443,6 +444,7 @@ def build_map(points, out, gap_sec, max_speed, hacc_th, th_note, arrow_frame, re
       <b>矢印</b> = 進むべき方向: {frame_txt}
     </div>"""
     m.get_root().html.add_child(folium.Element(legend))
+    '''
     folium.LayerControl(collapsed=False).add_to(m)
 
     m.fit_bounds([[min(c[0] for c in coords), min(c[1] for c in coords)],

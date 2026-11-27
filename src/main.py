@@ -15,7 +15,6 @@ from vincenty import vincenty_inverse
 from cornerGuide import *
 from userDirection import HeadingReader
 from decideSolenoids import whichSolenoid
-from lookahead import target_bearing
 from solenoid import Display
 from GNSS import GNSSReader
 from destination_loader import wait_for_destination
@@ -43,6 +42,8 @@ MAP_TILE="voyager"
 
 DESTINATION_FILE = os.path.join(BASE_DIR, "destination.json")
 DESTINATION = [35.892690,139.941418]
+KEIRO = {"B":[35.889178,139.969710],"start":[35.889274,139.968819]}
+ROUTE={"B":[(35.889276,139.968830),(35.889359,139.969683),(35.889220,139.969704)],"start":[(35.889272,139.970573),(35.889467,139.970546),(35.889298,139.969082)]}
 COSTING = "pedestrian"
 REROUTE_THRESHOLD_M = 20      # 逸脱とみなす距離の閾値(m)
 POLL_INTERVAL_SEC = 1.0       # 更新間隔(s)  GNSS(1Hz)にあわせる
@@ -63,8 +64,7 @@ reroute_wave = REROUTE_WAVE
 PIN_MODES = {"4": 4, "6": 6}
 
 
-BUTTON_GPIO = 12             # タクトスイッチの GPIO (ソレノイド 23,24,25,8,7,1 / I2C 2,3 / UART 14,15 と重ならない番号)
-BUTTON_LOG = os.path.join(LOG_DIR, "button.txt")
+BUTTON_GPIO = 16           # タクトスイッチの GPIO
 SPEED_WINDOW_SEC = 30.0      # 歩行速度の平均を取る窓 [s]
 WARN_LEAD_SEC = 15.0         # 点滅開始は「コーナーの約この秒数だけ手前」にする (提案値・分類B)
 WARN_ENTER_MIN_M = 8.0       # 点滅開始距離の下限・上限 [m]。速度推定が外れても破綻しないための囲い
@@ -73,12 +73,13 @@ ARRIVE_LEAD_SEC = 15.0       # 到着半径も「目的地の約この秒数だ�
 ARRIVE_RADIUS_MIN_M = 10.0   # hAcc の棄却基準 (REJECT_HACC=10m) より小さくしない
 ARRIVE_RADIUS_MAX_M = 25.0
 
-
+# Argment
 def parse_args(argv=None):
-    """コマンドライン引数を読み取る。--pin-mode 2x2 / 2x3（既定は 2x3）"""
+    """コマンドライン引数を読み取る。pin-mode 2x2 / 2x3（既定は 2x3）"""
     parser = argparse.ArgumentParser(description="点字ピン方向定位デバイス（2x2 / 2x3 ピンモード切替）")
-    parser.add_argument("--pin-mode", choices=["4", "6"], default="6",
+    parser.add_argument("pin_mode", choices=["4", "6"],
                         help="ソレノイドの並び: 4=2x2(ピン1,2,4,5)、6=2x3(既定)")
+    parser.add_argument("--destination", choices=["A", "B","start"],help="実験用。目的地")
     return parser.parse_args(argv)
 
 EPSG_M = "EPSG:6677"
@@ -162,6 +163,7 @@ def check_route_shape(cur, coords, leg_length_m):
     return True, ""
 
 def fetch_route(cur, dest, save_map=False):
+
     body = {
         "locations": [
             {"lat": cur[0], "lon": cur[1],"radius": SNAP_RADIUS_M},
@@ -179,7 +181,6 @@ def fetch_route(cur, dest, save_map=False):
     if not ok:
         logger(ERROR_LOG,"valhalla:不正経路を取得")
         raise ValueError(f"Valhallaの経路が使えない: {reason}")
-
     logger(ROUTES_LOG, coords, "indention")
 
     lats = [c[0] for c in coords]
@@ -253,16 +254,15 @@ def show_direction(solenoid,edge_direction, mode, heading,pinN):
     elevSoles=plotElevSolenoids(sole_set, mode,pinN)
     return sole_set,elevSoles
 
-def main(solenoid,pinN): #core
-    """
+def main(solenoid,pinN,dest): #core
     logger(LOG, "目的地を待っています… スマホで目的地を設定してください")
     solenoid.set(set(), "solid")
     dest = wait_for_destination(DESTINATION_FILE, poll_sec=2.0, log=lambda m: logger(LOG, m))
     destination = [dest["lat"], dest["lon"]]
     logger(LOG, f"目的地: {dest['name']} lat={dest['lat']} lon={dest['lon']}")
-    """
-    destination=DESTINATION
-    gnss = GNSSReader()
+    pos=[35.891992,139.944835]
+
+    gnss=GNSSReader()
     head = HeadingReader()
     detector = ArrivalDetector(destination)
     guard = RerouteGuard()
@@ -270,8 +270,7 @@ def main(solenoid,pinN): #core
     blink_state = {"start_mono": None}   # 直近の点滅開始の単調時刻。ボタン記録が参照する
     prev_mode = "solid"
     try:
-        button = ButtonLogger(BUTTON_GPIO, CORNERS_LOG,
-                              blink_start_fn=lambda: blink_state["start_mono"])
+        button = ButtonLogger(BUTTON_GPIO, CORNERS_LOG)
     except Exception as e:
         logger(ERROR_LOG, f" ボタン初期化失敗: {e}")
         button = None
@@ -280,6 +279,7 @@ def main(solenoid,pinN): #core
 
     while True:
         t0 = time.monotonic()
+
         fix = gnss.get(max_age=5.0)
         if fix is None:
             logger(LOG, "GNSS未取得...")
@@ -292,18 +292,17 @@ def main(solenoid,pinN): #core
             logger(LOG, f"信頼できない座標データ。hAcc{fix['hacc_m']}")
             time.sleep(POLL_INTERVAL_SEC)
             continue
-
+        
 
         if fix.get("speed_mps") is not None:
             speed.add(fix["speed_mps"])
         v_mps = speed.speed_mps() if speed.ready() else None
-
         # --- ルート取得 (初回) ---
         if route is None:
             logger(LOG, "初回ルート取得中...")
             print(f"current:{pos},目的地:{destination}")
             try:
-                route = fetch_route(pos, destination, True)
+                route = fetch_route(pos, destination,True)
             except Exception as e:
                 logger(LOG, f"ルート取得失敗(Valhallaエラー)")
                 logger(ERROR_LOG,f" Valhalla：{e}")
@@ -341,7 +340,6 @@ def main(solenoid,pinN): #core
                 solenoid.set(reroute_wave,"wave",0.4)
                 time.sleep(POLL_INTERVAL_SEC)
                 continue
-
         # --- メイン処理 ---
         edge_bearing = vincenty_inverse(pos,route["coords"][curIndex + 1])["azimuth1"]  # 目標は「次の頂点」(curIndex は今いるエッジの始点=後ろの頂点)  #route["bearings"][curIndex] if curIndex is not None else None
         # 目標方位は「経路上の少し先の点 (lookahead)」への方位にする。
@@ -361,34 +359,36 @@ def main(solenoid,pinN): #core
                 blink_state["start_mono"] = time.monotonic()
                 logger(LOG, f"点滅開始 mono={blink_state['start_mono']:.3f}")
             prev_mode = mode
+
+            mode="solid"
             sets,elevs = show_direction(solenoid,guide_bearing,mode,heading,pinN)
             warn = f"警告: 磁気校正が不足 (mag={mag_cal}) " if mag_cal < 2 else ""
             v_min = speed.per_min()
             spd = f" 分速:{v_min:.0f}m/分" if v_min is not None else ""
+            hacc_str = f"{fix['hacc_m']:.1f}" if fix is not None else "なし"
             logger(LOG, f"{warn}現在地: {pos[0]:.6f},{pos[1]:.6f} (edge={curIndex}) 距離: {distance:.1f}m "
-                        f"hAcc:{fix['hacc_m']:.1f}m 相対角:{(guide_bearing - heading)%360:.1f} 磁気校正値:{mag_cal}{spd} {elevs}")
+                        f"hAcc:{hacc_str}m 相対角:{(guide_bearing - heading)%360:.1f} 磁気校正値:{mag_cal}{spd} {elevs}")
 
             logger(HEADING_LOG,f"{(guide_bearing - heading)%360:.1f}, {heading:.1f}, {guide_bearing:.1f}],")
             guide_bearing = guide_bearing if guide_bearing is not None else float("nan")
-            logger(COORDS_LOG, f"{pos[0]},{pos[1]},{fix['hacc_m']},{(guide_bearing - heading)%360:.1f}, {heading:.1f}, {guide_bearing:.1f}],", "indention")
-
+            logger(COORDS_LOG, f"{pos[0]},{pos[1]},{fix['hacc_m'] if fix is not None else "haccなし"},{(guide_bearing - heading)%360:.1f}, {heading:.1f}, {guide_bearing:.1f}],", "indention")
         detector.radius_m = arrival_radius_m(v_mps)
         if detector.update(pos):
             logger(LOG, "目的地に到着しました", "end")
             break
-
         time.sleep(max(0.0, POLL_INTERVAL_SEC - (time.monotonic() - t0)))
 
 
 if __name__ == "__main__":
     args = parse_args()
     pinN = int(args.pin_mode)
+    dest=args.destination
     arrival_wave = ARRIVAL_WAVE_4 if pinN == 4 else ARRIVAL_WAVE
     reroute_wave = REROUTE_WAVE_4 if pinN == 4 else REROUTE_WAVE
-    logger(LOG_DIR,f"ピンモード: {args.pin_mode}（{pinN}ピン）")
+    logger(LOG,f"ピンモード: {args.pin_mode}（{pinN}ピン）")
     solenoid=Display()
     try:
-        main(solenoid,pinN)
+        main(solenoid,pinN,dest)
         solenoid.set(arrival_wave, "wave",0.5)
         time.sleep(60)
     finally:
