@@ -9,6 +9,7 @@ import polyline
 import folium
 import numpy as np
 from pyproj import Transformer
+
 from reroute_guard import is_same_route,RerouteGuard
 from turn_map import extract_corners
 from vincenty import vincenty_inverse

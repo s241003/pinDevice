@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html>
+<head>
+    
+    <meta http-equiv="content-type" content="text/html; charset=UTF-8" />
+    <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.3/dist/leaflet.js"></script>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Leaflet.awesome-markers/2.0.2/leaflet.awesome-markers.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.3/dist/leaflet.css"/>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.2/dist/css/bootstrap.min.css"/>
+    <link rel="stylesheet" href="https://netdna.bootstrapcdn.com/bootstrap/3.0.0/css/bootstrap-glyphicons.css"/>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.2.0/css/all.min.css"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/Leaflet.awesome-markers/2.0.2/leaflet.awesome-markers.css"/>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/python-visualization/folium/folium/templates/leaflet.awesome.rotate.min.css"/>
+    
+            <meta name="viewport" content="width=device-width,
+                initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+            <style>
+                #map_889bcceabab71869b88c8bc5bf5e5b31 {
+                    position: relative;
+                    width: 100.0%;
+                    height: 100.0%;
+                    left: 0.0%;
+                    top: 0.0%;
+                }
+                .leaflet-container { font-size: 1rem; }
+            </style>
+
+            <style>html, body {
+                width: 100%;
+                height: 100%;
+                margin: 0;
+                padding: 0;
+            }
+            </style>
+
+            <style>#map {
+                position:absolute;
+                top:0;
+                bottom:0;
+                right:0;
+                left:0;
+                }
+            </style>
+
+            <script>
+                L_NO_TOUCH = false;
+                L_DISABLE_3D = false;
+            </script>
+
+        
+</head>
+<body>
+    
+    
+            <div class="folium-map" id="map_889bcceabab71869b88c8bc5bf5e5b31" ></div>
+        
+</body>
+<script>
+    
+    
+            var map_889bcceabab71869b88c8bc5bf5e5b31 = L.map(
+                "map_889bcceabab71869b88c8bc5bf5e5b31",
+                {
+                    center: [35.889145, 139.96972],
+                    crs: L.CRS.EPSG3857,
+                    ...{
+  "zoom": 18,
+  "zoomControl": true,
+  "preferCanvas": false,
+}
+
+                }
+            );
+
+            
+
+        
+    
+            var tile_layer_c7b8b38c61b6f3fe2c337a35ffa792aa = L.tileLayer(
+                "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png?key=cb1_44j7_1_420580e3a4f5727c0fe3bb6e",
+                {
+  "minZoom": 0,
+  "maxZoom": 18,
+  "maxNativeZoom": 18,
+  "noWrap": false,
+  "attribution": "\u0026copy; OpenStreetMap contributors \u0026copy; CARTO",
+  "subdomains": "abc",
+  "detectRetina": false,
+  "tms": false,
+  "opacity": 1,
+}
+
+            );
+        
+    
+            tile_layer_c7b8b38c61b6f3fe2c337a35ffa792aa.addTo(map_889bcceabab71869b88c8bc5bf5e5b31);
+        
+    
+            var poly_line_83f344a9482bb523abcd4163c9a39c15 = L.polyline(
+                [[35.889204, 139.970537], [35.889112, 139.969725], [35.889145, 139.96972], [35.889386, 139.969677], [35.889312, 139.969079]],
+                {"bubblingMouseEvents": true, "color": "blue", "dashArray": null, "dashOffset": null, "fill": false, "fillColor": "blue", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "noClip": false, "opacity": 1.0, "smoothFactor": 1.0, "stroke": true, "weight": 4}
+            ).addTo(map_889bcceabab71869b88c8bc5bf5e5b31);
+        
+    
+            var circle_marker_0176245956859a8611786bfae7e63ef0 = L.circleMarker(
+                [35.889112, 139.969725],
+                {"bubblingMouseEvents": true, "color": "red", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "red", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 8, "stroke": true, "weight": 3}
+            ).addTo(map_889bcceabab71869b88c8bc5bf5e5b31);
+        
+    
+        var popup_e37ec0c7566e9d9568f17ca163c10912 = L.popup({
+  "maxWidth": "100%",
+});
+
+        
+            
+                var html_acdd22ebbdaf45f7596ef49cf9d47d37 = $(`<div id="html_acdd22ebbdaf45f7596ef49cf9d47d37" style="width: 100.0%; height: 100.0%;">idx=1 右 -90.9deg</div>`)[0];
+                popup_e37ec0c7566e9d9568f17ca163c10912.setContent(html_acdd22ebbdaf45f7596ef49cf9d47d37);
+            
+        
+
+        circle_marker_0176245956859a8611786bfae7e63ef0.bindPopup(popup_e37ec0c7566e9d9568f17ca163c10912)
+        ;
+
+        
+    
+    
+            tile_layer_c7b8b38c61b6f3fe2c337a35ffa792aa.addTo(map_889bcceabab71869b88c8bc5bf5e5b31);
+        
+    
+            var circle_marker_ac4a8ce3ab8c0988bb07c7ca28d48147 = L.circleMarker(
+                [35.889386, 139.969677],
+                {"bubblingMouseEvents": true, "color": "red", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "red", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 8, "stroke": true, "weight": 3}
+            ).addTo(map_889bcceabab71869b88c8bc5bf5e5b31);
+        
+    
+        var popup_d71e7e2b5d41aeac840c75ff6d03ba7b = L.popup({
+  "maxWidth": "100%",
+});
+
+        
+            
+                var html_a0307bebd216614b8f7a0561f1bc7c3c = $(`<div id="html_a0307bebd216614b8f7a0561f1bc7c3c" style="width: 100.0%; height: 100.0%;">idx=3 左 90.4deg</div>`)[0];
+                popup_d71e7e2b5d41aeac840c75ff6d03ba7b.setContent(html_a0307bebd216614b8f7a0561f1bc7c3c);
+            
+        
+
+        circle_marker_ac4a8ce3ab8c0988bb07c7ca28d48147.bindPopup(popup_d71e7e2b5d41aeac840c75ff6d03ba7b)
+        ;
+
+        
+    
+</script>
+</html>

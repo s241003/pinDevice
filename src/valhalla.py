@@ -1,6 +1,7 @@
 import os,time
 import requests
 import polyline
+import argparse
 import folium
 import datetime
 import numpy as np
@@ -33,6 +34,13 @@ EPSG_M = "EPSG:6677"
 REROUTE_THRESHOLD_M = 20
 POLL_INTERVAL_SEC = 1.0
 _to_m = Transformer.from_crs("EPSG:4326", EPSG_M, always_xy=True)
+def parse_args(argv=None):
+    """コマンドライン引数を読み取る。pin-mode 2x2 / 2x3（既定は 2x3）"""
+    parser = argparse.ArgumentParser(description="点字ピン方向定位デバイス（2x2 / 2x3 ピンモード切替）")
+    parser.add_argument("mode", choices=["solid", "blink"],
+                        help="ソレノイドの並び:")
+    return parser.parse_args(argv)
+
 
 def logger(filePath, content, mode="indentionW"):
     print(content)
@@ -154,7 +162,13 @@ def fetch_route(cur, dest, save_map=True):
     return {"coords": coords,
             "distances": distances,
             "corners": corners}
-def main(solenoid): #core
+def show_direction(solenoid,edge_direction, mode, heading):
+    sole_set = whichSolenoid((edge_direction - heading) % 360, 6)
+    solenoid.set(sole_set, mode)
+    elevSoles=plotElevSolenoids(sole_set, mode,6)
+    return sole_set,elevSoles
+
+def main(solenoid,M): #core
     destination=DESTINATION
     solenoid.set(set(), "solid")
     """
@@ -164,8 +178,9 @@ def main(solenoid): #core
 
     """
     #head = HeadingReader()
-
-
+    head =HeadingReader()
+    route = None
+    mode=M
     while True:
         t0 = time.monotonic()
         pos = current
@@ -187,15 +202,14 @@ def main(solenoid): #core
         # 目標点が定まらない場合だけ、従来のエッジ方位にフォールバックする。
         guide_bearing = edge_bearing
 
-        """
+        
         hd = head.get()
         if hd is None:
             solenoid.set(set(),"solid")
         else:
             heading, mag_cal = hd
-            
-            mode="solid"
-            sets,elevs = show_direction(solenoid,guide_bearing,mode,heading,pinN)
+            sets,elevs = show_direction(solenoid,guide_bearing,mode,heading)
+        """
             warn = f"警告: 磁気校正が不足 (mag={mag_cal}) " if mag_cal < 2 else ""
             logger(LOG, f"{warn}現在地: {pos[0]:.6f},{pos[1]:.6f} (edge={curIndex}) 距離: {distance:.1f}m "
                         f"相対角:{(guide_bearing - heading)%360:.1f} 磁気校正値:{mag_cal} {elevs}")
@@ -203,9 +217,13 @@ def main(solenoid): #core
             logger(COORDS_LOG, f"{pos[0]},{pos[1]},{(guide_bearing - heading)%360:.1f}, {heading:.1f}, {guide_bearing:.1f}],", "indention")
         """
         time.sleep(max(0.0, POLL_INTERVAL_SEC - (time.monotonic() - t0)))
+        logger(LOG, f"現在地: {pos[0]:.6f},{pos[1]:.6f} (edge={curIndex}) 距離: {distance:.1f}m "
+                                f"相対角:{(guide_bearing - heading)%360:.1f} 磁気校正値:{mag_cal} {elevs}")
+        logger(COORDS_LOG, f"{pos[0]},{pos[1]},{(guide_bearing - heading)%360:.1f}, {heading:.1f}, {guide_bearing:.1f}],", "indention")
 
 
 if __name__=="__main__":
     solenoid = Display()
-    main(solenoid)
+    args=parse_args()
+    main(solenoid,args.mode)
 
